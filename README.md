@@ -235,3 +235,13 @@ The current version requires an authenticated Codex CLI installation. OpenAI API
 ## Our vision
 
 Make complex ideas easier to understand by connecting what children hear with what they see. Technology should support teachers, not replace them.
+
+## License
+
+OmnioMotion's original source code is licensed under the
+[MIT License](LICENSE).
+
+Copyright © 2026 OmnioMotion contributors.
+
+Third-party libraries and artwork retain their respective licenses.
+OpenMoji artwork and its adaptations are licensed under CC BY-SA 4.0.
