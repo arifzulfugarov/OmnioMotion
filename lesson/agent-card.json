@@ -1,0 +1,10 @@
+{
+  "name": "OmnioMotion",
+  "description": "Turns spoken or typed story sentences into live pen-drawing operations.",
+  "version": "0.1.0",
+  "url": "REPLACE_WITH_PUBLIC_URL/api/draw",
+  "capabilities": {"streaming": true},
+  "defaultInputModes": ["application/json"],
+  "defaultOutputModes": ["application/x-ndjson"],
+  "skills": [{"id": "draw", "name": "Draw a story sentence", "description": "POST {\"said\": string, \"scene\": []}; returns add, move and remove operations.", "tags": ["drawing", "storytelling"]}]
+}

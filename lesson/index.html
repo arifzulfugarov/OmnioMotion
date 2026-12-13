@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>OmnioMotion</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:17px system-ui,sans-serif;background:#fffdf7;color:#222}
+header{display:flex;gap:8px;padding:10px;flex-wrap:wrap}
+button,input,select{font:inherit;padding:9px 14px;border:2px solid #222;border-radius:12px;background:#fff}input{flex:1;min-width:200px}
+main{flex:1;display:flex;min-height:0}svg{flex:1;min-width:0;background:#fffdf7;transition:background 1s}svg.night{background:#cfd6f3}
+#queue{width:220px;margin:0;padding:10px;list-style:none;overflow:auto;border-left:1px solid #ddd;font-size:14px}
+#queue li{margin-bottom:8px}#queue b{display:block;color:#777}
+footer{font-size:12px;color:#777;padding:4px 10px}
+text:where(:not(#customLayers *,#customPreview *)){font-family:'Bradley Hand','Segoe Print','Chalkboard SE',cursive;fill:#222;stroke:none}
+.item{transition:transform 1.5s ease-in-out}
+.ink *{stroke-dasharray:1.01;stroke-dashoffset:1.01;fill-opacity:0}
+.ink .on{animation:pen var(--t) linear forwards,fill .3s var(--t) forwards}
+.ink.ready *{stroke-dasharray:none;fill-opacity:1}
+.paint{opacity:0;transition:opacity 1s}.paint.on{opacity:.92}
+svg.explain .paint.on{filter:saturate(.4);opacity:.75}
+svg.explain .move,svg.explain #back{animation:none}svg.explain #back{display:none}
+.write{animation:write 1.4s ease-out both}@keyframes write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes pen{to{stroke-dashoffset:0}}@keyframes fill{to{fill-opacity:1}}
+.move{transform-box:fill-box;transform-origin:50% 100%}
+.idle{animation:idle 3s ease-in-out infinite}@keyframes idle{50%{transform:scale(1.02,.98)}}
+.move{--stride:.64s}
+.run{--stride:.38s}
+.walk,.run{animation:stride calc(var(--stride) / 2) ease-in-out infinite}
+.run{--lift:-5px}
+@keyframes stride{0%,100%{transform:scale(1.02,.97)}50%{transform:translateY(var(--lift,-2px)) rotate(-2deg)}}
+.hop{animation:hop .85s infinite}
+.rabbit{animation:hop 3.6s infinite}
+@keyframes hop{
+  0%,42%,100%{transform:none}
+  6%,36%{transform:scale(1.06,.9)}
+  15%{transform:translateY(-10px) rotate(-5deg)}
+  21%{transform:translateY(-13px)}
+  29%{transform:translateY(-9px) rotate(5deg)}
+}
+[data-part]{transform-box:fill-box}
+[data-part=tail]{transform-origin:95% 85%;animation:wag .32s ease-in-out infinite alternate}
+@keyframes wag{from{transform:rotate(-20deg)}to{transform:rotate(27deg)}}
+[data-part=eyes]{transform-origin:center;animation:blink 4.3s infinite}
+@keyframes blink{0%,91%,96%,100%{transform:none}94%{transform:scaleY(.08)}}
+[data-part=hair],[data-part=ear]{transform-origin:85% 15%;animation:swing 1.4s ease-in-out infinite alternate;--angle:8deg}
+:is(.walk,.run) :is([data-part=left-leg],[data-part=right-leg],[data-part=paws],[data-part=hair],[data-part=ear]){
+  animation:swing calc(var(--stride) / 2) ease-in-out infinite alternate;--angle:22deg
+}
+:is([data-part=left-leg],[data-part=right-leg],[data-part=paws]){transform-origin:50% 10%}
+:is(.walk,.run) [data-part=right-leg]{animation-direction:alternate-reverse}
+:is(.walk,.run) [data-part=paws]{--angle:7deg}
+@keyframes swing{from{transform:rotate(calc(-1 * var(--angle)))}to{transform:rotate(var(--angle))}}
+svg.explain [data-part]{animation:none}
+@media(prefers-reduced-motion:reduce){
+  .item{transition:none}
+  .move,[data-part],.drop{animation:none!important}
+}
+.fly{animation:fly 2.4s ease-in-out infinite alternate}@keyframes fly{from{transform:translate(-12px,8px) rotate(-4deg)}to{transform:translate(12px,-12px) rotate(4deg)}}
+.float{animation:float 4s ease-in-out infinite alternate}@keyframes float{from{transform:translateX(-10px)}to{transform:translate(10px,-4px)}}
+.sway{animation:sway 2.5s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.bounce{animation:bounce .8s ease-in-out infinite alternate}@keyframes bounce{to{transform:translateY(-9px) scale(.98,1.03)}}
+.spin{transform-origin:50% 50%;animation:idle 3s infinite,spin 9s linear infinite}@keyframes spin{to{rotate:360deg}}
+.drop{animation:drop 1s linear infinite}@keyframes drop{from{transform:translateY(0);opacity:1}to{transform:translateY(34px);opacity:0}}
+#board{flex:1;min-width:0;min-height:0;background:#fffef9}
+#board canvas{width:100%!important;height:100%!important;object-fit:contain;display:block}
+[hidden]{display:none!important}
+@media(max-width:720px){main{flex-direction:column}#queue{width:auto;height:80px}}
+#boardNav{display:flex;align-items:center;justify-content:center;gap:6px;padding:2px 8px 7px}
+#boardNav button,#boards{font-size:14px;padding:5px 10px;border:1px solid #cfd7db;border-radius:8px}
+#boards{max-width:48vw}button:disabled{opacity:.42}
+#overview{width:min(94vw,150vh);padding:12px;border:1px solid #bbc9d7;border-radius:16px;background:#fffef9}
+#overview::backdrop{background:#15263a55}
+#overview header{align-items:center;justify-content:space-between}
+#mapCanvas{display:block;width:100%;height:auto}
+#mapZoom{vertical-align:middle;min-width:100px;padding:0}
+.still [data-part]{animation:none!important}
+#pdfDialog{width:min(650px,91vw);border:1px solid #becbd4;border-radius:20px;padding:22px;color:#213949;font-size:15px;max-height:86vh}
+#pdfDialog::backdrop{background:#15263a66}
+#pdfDialog header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0}
+#pdfHeading{font-size:23px}
+#pdfDialog button,#pdfDialog select,#pdfDialog input{font-size:14px;min-width:0;max-width:100%;padding:8px;border:1px solid #bacbd5;border-radius:8px;box-sizing:border-box}
+#pdfDialog button{cursor:pointer}
+#pdfOpen{background:#145e59;color:white}
+#pdfText{max-height:30vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+#pdfShare{vertical-align:middle}
+#pdfDialog p{color:#536874;line-height:1.45}
+#pdfStatus{color:#145e59}
+#prepDialog{width:min(720px,92vw);border:1px solid #becbd4;border-radius:20px;padding:22px;color:#213949;font-size:15px;max-height:88vh}
+#prepDialog::backdrop{background:#15263a66}
+#prepDialog header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0}
+#prepDialog textarea{width:100%;box-sizing:border-box;min-height:110px;font:inherit;padding:10px;border:1px solid #bacbd5;border-radius:10px}
+#prepDialog button,#prepDialog select{font-size:14px;padding:8px 12px;border:1px solid #bacbd5;border-radius:8px}
+#drawCustom,#startScript,#prepOpen{background:#5b3a8c;color:white}
+#prepResult ul{list-style:none;padding:0;margin:0}
+#prepResult li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #eef2f4}
+#prepResult li span{flex:1;color:#536874;font-size:13px}
+#prepResult li button{padding:3px 8px;font-size:12px}
+#prepStatus{color:#5b3a8c}
+#scriptFile{box-sizing:border-box;max-width:100%;font-size:14px}
+#cueList{line-height:1.55;overflow-wrap:anywhere}
+#prepInfo{overflow-wrap:anywhere;max-width:min(90vw,440px)}
+#endScript{color:#933828;border-color:currentColor}
+
+#stage.space{background:#101933}
+#stage.space text{fill:white;font-family:system-ui}
+@media(prefers-reduced-motion:no-preference){
+ .liveReveal{animation:liveReveal .65s ease-out backwards}
+ @keyframes liveReveal{from{opacity:0}to{opacity:1}}
+}
+#stage #concept text{font:600 17px system-ui;text-anchor:middle}
+#concept .heading{font-size:28px!important}
+#concept .small{font-size:14px!important}
+
+main:has(#sunPreview.active) #board{display:none!important}
+main:has(#sunPreview.active) #stage{display:block!important}
+#sunPreview{display:none}
+#sunPreview.active{display:block}
+#customPreview{display:block;width:100%;aspect-ratio:5/3;border-radius:12px}
+#reviewCue{max-width:100%;margin-bottom:6px}
+#customPreview text,#customLayers text{font-family:system-ui,sans-serif}
+</style></head><body>
+<header><button id="prepOpen">Lesson prep</button><button id="pdfOpen">Lesson PDF</button><button id="mic">Start freeform mic</button><input id="text" placeholder="Describe what you’re teaching">
+<select id="style" aria-label="Visualization for next explanation"><option value="auto">Auto</option>
+<option value="story">Illustration</option><option value="explain">Simulation</option><option value="graph">Concept graph</option>
+<option value="comparison">Comparison</option><option value="math">Mathematics</option></select>
+<span id="viewName" style="align-self:center;color:#406582;font-size:14px" aria-live="polite"></span>
+<span id="prepInfo" style="align-self:center;color:#5b3a8c;font-size:14px"></span>
+<select id="example" hidden aria-label="Load an example lesson"><option value="">Examples</option>
+<option value="plant">Plant inputs and output</option><option value="compare">Area and perimeter</option><option value="cycle">Water cycle</option><option value="orbit">Earth &amp; Moon</option><option value="fraction">Fractions</option>
+<option value="water">Evaporation</option></select><button id="pause" hidden>Pause</button>
+<button id="replay" hidden>Replay fall</button><button id="stop">Stop</button><button id="undo">Undo</button><button id="nextCue" hidden>Next cue</button><button id="endScript" hidden>End lesson</button><button id="new">New lesson</button></header>
+<nav id="boardNav" aria-label="Lesson boards">
+<button id="prevBoard" aria-label="Previous board">‹</button>
+<select id="boards" aria-label="Go to board"></select>
+<button id="nextBoard" aria-label="Next board">›</button>
+<button id="addBoard">+ Board</button><button id="allBoards">Overview</button></nav>
+<dialog id="pdfDialog" aria-labelledby="pdfHeading">
+<header><strong id="pdfHeading">Lesson context</strong><form method="dialog"><button>Return to board</button></form></header>
+<p>Choose a PDF with selectable text. Live Pen uses the text to understand what you’re teaching. Your narration controls when and what to draw.</p>
+<input id="pdfFile" type="file" accept=".pdf,application/pdf" aria-label="Choose a lesson PDF">
+<p id="pdfStatus" role="status"></p>
+<div id="pdfLibrary" hidden>
+<strong id="pdfName"></strong>
+<p><label><input type="checkbox" id="pdfShare"> Use this PDF as context while I teach</label></p>
+<p>When enabled, up to three matching excerpts per turn go to the configured AI service. The browser stores extracted text and your preference until you replace or remove the PDF.</p>
+<details><summary>Review extracted text</summary><select id="pdfPage" aria-label="PDF page"></select><div id="pdfText"></div></details>
+<p>New lesson keeps this context.</p><button id="pdfForget">Remove PDF</button>
+</div></dialog>
+<dialog id="prepDialog" aria-labelledby="prepHeading">
+<header><strong id="prepHeading" style="font-size:23px">Lesson prep</strong><form method="dialog"><button>Return to board</button></form></header>
+<p>Try the prepared seed lesson without a key, or enter your own key for a new lesson.</p>
+<label>NVIDIA API key <input id="visitorKey" type="password" autocomplete="off" placeholder="For new lessons"></label>
+<button type="button" onclick="document.getElementById('visitorKey').value=''">Clear key</button>
+<p>The key and lesson pass through this server to NVIDIA. Use a temporary key only on a trusted deployment.</p>
+<p><label>Subject <select id="prepSubject" aria-label="Subject"></select></label></p>
+<p><label>Upload narration (.txt or .md, up to 20,000 characters) <input id="scriptFile" type="file" accept=".txt,.md,text/plain,text/markdown"></label></p>
+<p>Paste narration below or try the seed demo. Choose Prepare script for a new lesson. Review each scene before teaching.</p>
+<textarea autocomplete="off" id="prepPlan" placeholder="I will talk about the Silk Road: what it was, the path from China to the Mediterranean, and what was traded along it: silk, tea, spices, and how religions spread."></textarea>
+<p><button hidden style="display:none" id="drawCustom">Draw with Codex</button> <button id="tryDemo">Try seed demo</button> <button id="prepClear">Clear prep</button></p>
+<details open><summary>New lesson · NVIDIA</summary>
+<p><button id="compileScript">Prepare script</button> <button id="prepRun">Prepare visuals</button></p></details>
+<div id="previewPanel" hidden><label>Preview <select id="reviewCue"></select></label><svg id="customPreview" viewBox="0 0 1000 600"></svg></div>
+<p id="prepStatus" role="status"></p>
+<button id="startScript" hidden>Start script</button>
+<ol id="cueList"></ol>
+<div id="prepResult" hidden></div>
+<p style="color:#536874">The plan goes to the configured AI service. Map points use approximate coordinates suggested by the model; check them before class.</p>
+</dialog>
+<dialog id="overview" aria-label="Lesson overview">
+<header><strong>Lesson overview</strong><span>Click a concept to focus</span>
+<label>Zoom <input id="mapZoom" type="range" min="100" max="300" step="10" value="100"></label>
+<form method="dialog"><button>Close</button></form></header>
+<div style="overflow:auto;max-height:73vh"><canvas id="mapCanvas" width="2000" height="1200"></canvas></div>
+</dialog>
+<main><div id="board" hidden></div><svg id="stage" viewBox="0 0 1000 600">
+<defs></defs><g id="back"></g><g id="links"></g><g id="things"></g><g id="concept"></g><g id="customLayers"></g>
+<g id="sunPreview" pointer-events="none">
+<rect width="1000" height="600" fill="#101933"/>
+<circle cx="500" cy="270" r="99" fill="#ffb637"/>
+<text x="500" y="404" text-anchor="middle" style="fill:white;font:600 17px system-ui">Sun</text>
+</g><path id="nib" d="M0 0l6-16l18-30l10 6l-18 30z" fill="#f4b942" stroke="#222" stroke-width="2" visibility="hidden"/></svg>
+<ul id="queue" aria-live="polite"></ul></main>
+<details style="padding:4px 10px;font-size:14px"><summary style="cursor:pointer">Visual Director · <strong id="decision" aria-live="polite">ready</strong></summary>
+<div id="contextInfo"></div><div id="executionInfo" aria-live="polite"></div><div id="directionInfo" style="padding:6px 0;color:#406582">Waiting for narration</div></details>
+<details style="padding:4px 10px;font-size:14px"><summary style="cursor:pointer">Agent memory · <span id="saved">Autosaves on this browser</span></summary>
+<div>New lesson clears the shared lesson.
+<select id="legacy" hidden aria-label="Open a previous workspace"><option value="">Open earlier work</option></select> Saved context goes to the model when you continue.</div>
+<div id="memory" style="white-space:pre-wrap;max-height:18vh;overflow:auto;overflow-wrap:anywhere">No story yet</div></details>
+<footer>Artwork: <a href="https://openmoji.org">OpenMoji</a>, CC BY-SA 4.0</footer>
+<script>
+function lessonFetch(path, options){
+  const u=new URL(path,location.href);
+  if(u.origin!==location.origin || !['/api/draw','/api/prepare','/api/art'].includes(u.pathname))throw Error('Unknown lesson endpoint');
+  const headers=new Headers(options.headers);
+  headers.set('X-Nvidia-Key',document.getElementById('visitorKey').value.trim());
+  return fetch(u,{...options,headers,redirect:'error'});
+}
+// Retry a failed local script once, before the next dependent script runs.
+function retryLessonScript(script){
+  const path=script.getAttribute('src');
+  if(/^\/[a-z0-9.-]+\.js$/.test(path)){
+    document.write('<script src="'+path+'"><\/script>');
+  }
+}
+</script>
+<script src="/p5.min.js" onerror="retryLessonScript(this)"></script>
+<script src="/tours.js" onerror="retryLessonScript(this)"></script>
+<script src="/prep.js" onerror="retryLessonScript(this)"></script>
+<script src="/story-art.js" onerror="retryLessonScript(this)"></script>
+<script src="/story-motion.js" onerror="retryLessonScript(this)"></script>
+<script src="/dagre.min.js" onerror="retryLessonScript(this)"></script>
+<script src="/graph.js" onerror="retryLessonScript(this)"></script>
+<script src="/teaching.js" onerror="retryLessonScript(this)"></script>
+<script src="/boards.js" onerror="retryLessonScript(this)"></script>
+<script src="/materials.js" onerror="retryLessonScript(this)"></script>
+<script src="/lesson.js" onerror="retryLessonScript(this)"></script>
+<script src="/cue-track.js" onerror="retryLessonScript(this)"></script>
+<script src="/custom-board.js" onerror="retryLessonScript(this)"></script>
+<script src="/script-session.js" onerror="retryLessonScript(this)"></script>
+<script src="/story-board.js" onerror="retryLessonScript(this)"></script>
+<script src="/board-state.js" onerror="retryLessonScript(this)"></script>
+<script src="/live-turns.js" onerror="retryLessonScript(this)"></script>
+<script src="/controls.js" onerror="retryLessonScript(this)"></script>
+<script src="/speech.js" onerror="retryLessonScript(this)"></script>
+</body></html>
