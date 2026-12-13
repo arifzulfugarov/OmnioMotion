@@ -1,3 +1,5 @@
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## Quick start for teachers
 
 **With an API key, you can generate drawings directly in OmnioMotion.** You can skip ChatGPT, Codex and the JSON copy-and-paste step.
